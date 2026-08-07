@@ -1,0 +1,117 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.ap-south-1.amazonaws.com
+
+jobs:
+  build-vote:
+    name: Build Vote Service
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v1
+
+      - name: Build vote image
+        run: |
+          docker build -t ${{ env.ECR_REGISTRY }}/vote:${{ github.sha }} ./vote
+          docker tag ${{ env.ECR_REGISTRY }}/vote:${{ github.sha }} ${{ env.ECR_REGISTRY }}/vote:latest
+
+      - name: Scan vote image with Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.ECR_REGISTRY }}/vote:latest
+          format: table
+          exit-code: 0
+          severity: HIGH,CRITICAL
+
+      - name: Push vote image to ECR
+        run: |
+          docker push ${{ env.ECR_REGISTRY }}/vote:${{ github.sha }}
+          docker push ${{ env.ECR_REGISTRY }}/vote:latest
+
+  build-result:
+    name: Build Result Service
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v1
+
+      - name: Build result image
+        run: |
+          docker build -t ${{ env.ECR_REGISTRY }}/result:${{ github.sha }} ./result
+          docker tag ${{ env.ECR_REGISTRY }}/result:${{ github.sha }} ${{ env.ECR_REGISTRY }}/result:latest
+
+      - name: Scan result image with Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.ECR_REGISTRY }}/result:latest
+          format: table
+          exit-code: 0
+          severity: HIGH,CRITICAL
+
+      - name: Push result image to ECR
+        run: |
+          docker push ${{ env.ECR_REGISTRY }}/result:${{ github.sha }}
+          docker push ${{ env.ECR_REGISTRY }}/result:latest
+
+  build-worker:
+    name: Build Worker Service
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v1
+
+      - name: Build worker image
+        run: |
+          docker build -t ${{ env.ECR_REGISTRY }}/worker:${{ github.sha }} ./worker
+          docker tag ${{ env.ECR_REGISTRY }}/worker:${{ github.sha }} ${{ env.ECR_REGISTRY }}/worker:latest
+
+      - name: Scan worker image with Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.ECR_REGISTRY }}/worker:latest
+          format: table
+          exit-code: 0
+          severity: HIGH,CRITICAL
+
+      - name: Push worker image to ECR
+        run: |
+          docker push ${{ env.ECR_REGISTRY }}/worker:${{ github.sha }}
+          docker push ${{ env.ECR_REGISTRY }}/worker:latest
