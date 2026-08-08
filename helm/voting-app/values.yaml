@@ -1,0 +1,22 @@
+replicaCount:
+  vote: 2
+  result: 2
+  worker: 1
+
+image:
+  registry: 732822664432.dkr.ecr.ap-south-1.amazonaws.com
+  tag: latest
+
+resources:
+  requests:
+    memory: "64Mi"
+    cpu: "250m"
+  limits:
+    memory: "128Mi"
+    cpu: "500m"
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
