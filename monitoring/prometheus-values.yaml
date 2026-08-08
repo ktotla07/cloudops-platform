@@ -1,0 +1,33 @@
+alertmanager:
+  enabled: true
+  persistence:
+    enabled: false
+kube-state-metrics:
+  enabled: false
+prometheus-node-exporter:
+  enabled: false
+prometheus-pushgateway:
+  enabled: false
+server:
+  retention: "15d"
+  persistentVolume:
+    enabled: false
+serverFiles:
+  alerting_rules.yml:
+    groups:
+    - name: voting-app
+      rules:
+      - alert: HighCPUUsage
+        expr: rate(container_cpu_usage_seconds_total[5m]) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage detected"
+      - alert: PodDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Pod is down"
